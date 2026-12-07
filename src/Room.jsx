@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DECOR, DecorArt, POT_COLORS, FURN_COLORS, ACC_STYLES, LIGHT_COLORS, WAX_COLORS, RUG_COLORS, recolor } from './roomArt';
+import ColorInput from './ColorInput';
 
 /* ---------- room themes ---------- */
 // Each theme sets the wallpaper, floor, shelf wood, curtains, and a starter set of decor.
@@ -681,7 +682,7 @@ function SwRow({ list, value, onPick, label, bgOf }) {
   return (
     <span className="rpots" title={label}>
       {[undefined, ...list].map((c) => <button key={c || 'def'} className={'sw' + (value === c ? ' on' : '') + (c ? '' : ' auto')} style={{ background: (bgOf && bgOf(c)) || c || 'transparent' }} aria-label={c ? label + ' ' + c : 'Original ' + label.toLowerCase()} onClick={() => onPick(c)}>{c ? '' : '↺'}</button>)}
-      <label className={'sw custom' + (value && !list.includes(value) ? ' on' : '')} title="Pick any color" style={value && !list.includes(value) && value.startsWith('#') ? { background: value } : undefined}><input type="color" value={value && value.startsWith('#') ? value : '#c98a6a'} onChange={(e) => onPick(e.target.value)} aria-label={'Any ' + label.toLowerCase() + ' color'} /></label>
+      <label className={'sw custom' + (value && !list.includes(value) ? ' on' : '')} title="Pick any color" style={value && !list.includes(value) && value.startsWith('#') ? { background: value } : undefined}><ColorInput value={value && value.startsWith('#') ? value : '#c98a6a'} onChange={(v) => onPick(v)} aria-label={'Any ' + label.toLowerCase() + ' color'} /></label>
     </span>
   );
 }
@@ -691,7 +692,7 @@ function Swatches({ list, value, onPick }) {
   return (
     <div className="swatches rsw">
       {list.map((c) => <button key={c} className={'sw' + (value === c ? ' on' : '')} style={{ background: c }} aria-label={c} onClick={() => onPick(c)} />)}
-      <label className="sw custom" title="Pick any color"><input type="color" value={value || '#ffffff'} onChange={(e) => onPick(e.target.value)} aria-label="Custom color" /></label>
+      <label className="sw custom" title="Pick any color"><ColorInput value={value || '#ffffff'} onChange={(v) => onPick(v)} aria-label="Custom color" /></label>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { DOCK_BUTTONS, dockOrder } from './dockButtons';
 import { outline, toPath } from './geom';
+import ColorInput from './ColorInput';
 
 export const STAB_DEFAULT = { ballpoint: 0.35, fineliner: 0.4, fountain: 0.3, pencil: 0.3, highlighter: 0.4 };
 export const stabOf = (tool, cfg) => {
@@ -232,7 +233,7 @@ function PenPanel({ tool, drawTool, settings, update, onTool }) {
           <div className="swatches">
             {pal.colors.map((c, i) => edit ? (
               <span key={i} className="sw edit" style={{ background: c }}>
-                <input type="color" value={c} aria-label="Change color" onChange={(e) => setPal(pal.colors.map((x, j) => (j === i ? e.target.value : x)))} />
+                <ColorInput value={c} aria-label="Change color" onChange={(v) => setPal(pal.colors.map((x, j) => (j === i ? v : x)))} />
                 <button className="swx" aria-label="Remove color" onClick={() => setPal(pal.colors.filter((_, j) => j !== i))}>×</button>
               </span>
             ) : (
@@ -242,7 +243,7 @@ function PenPanel({ tool, drawTool, settings, update, onTool }) {
             <button className="sw add" title="Add current color" aria-label="Add current color to palette"
               onClick={() => !pal.colors.includes(cfg.color) && setPal([...pal.colors, cfg.color])}>+</button>
             <label className="sw custom" title="Custom color" style={{ background: cfg.color }}>
-              <input type="color" value={cfg.color} aria-label="Custom color" onChange={(e) => setCfg({ color: e.target.value })} />
+              <ColorInput value={cfg.color} aria-label="Custom color" onChange={(v) => setCfg({ color: v })} />
             </label>
           </div>
           {edit && (

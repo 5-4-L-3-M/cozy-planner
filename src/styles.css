@@ -1150,3 +1150,15 @@ select{background:#2c2a28;border:1px solid #4a4540;border-radius:10px;height:34p
 .decpick .stgrid{grid-template-columns:repeat(auto-fill,minmax(var(--tile,104px),1fr));gap:8px;margin-top:4px}
 .decpick .stgrid .sttile{height:var(--tile,104px);padding:6px}
 .rotpill{position:fixed;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;height:32px;padding:0 12px;border-radius:16px;background:rgba(35,33,32,.88);border:1px solid #4a4540;color:#f2e8da;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+/* app-wide color picker */
+.cinput{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;background:none}
+.priodot .cinput{inset:0}
+.tagstyle label,.sw.edit,.sw.custom{position:relative}
+.cinpop{width:300px;z-index:91}
+.cinrecent{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cinrecent .sw{width:24px;height:24px}
+.droplayer{position:fixed;inset:0;z-index:200;cursor:crosshair;touch-action:none}
+.drophint{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(35,33,32,.92);color:#f2e8da;border:1px solid #4a4540;border-radius:999px;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.drophint button{background:none;border:1px solid #6a625a;color:inherit;border-radius:999px;padding:3px 10px;font:inherit}
+.droploupe{position:fixed;width:46px;height:46px;margin-left:-23px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 6px 16px rgba(0,0,0,.35);pointer-events:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;background-image:none}
+.tagsw{position:relative;display:inline-block;width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 2px #232120,0 0 0 3px #4a4540}

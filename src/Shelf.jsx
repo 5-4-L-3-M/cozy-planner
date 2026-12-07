@@ -9,6 +9,7 @@ import { Art, Decor, dragPct } from './CoverDecor';
 import { FLUENT as PACKS } from './stickerPacks';
 import { useStickers } from './items';
 import Room from './Room';
+import ColorInput from './ColorInput';
 
 export const COVER_COLORS = ['#4f8380', '#7a5c58', '#6e819c', '#8a9a6c', '#b98a5e', '#9d7aa8', '#c97d8a', '#3f4a5c', '#d4b48b', '#5b6e52'];
 const PLATE_COLORS = ['#fbf4ea', '#ffffff', '#e8dcc6', '#d4b48b', '#f5d7dd', '#dbe7fa', '#dfe6d4', '#ece4f0', '#3d3121', '#1f1d1b'];
@@ -250,7 +251,7 @@ function BookForm({ user, initial, onSave, onDelete, onClose, catOrder }) {
         <div className="swatches" style={{ marginTop: 8 }}>
           <button className={'sw auto' + (!b.plate ? ' on' : '')} style={{ background: mix(b.color, 0.72) }} aria-label="Label matches cover" title="Match cover" onClick={() => setB({ ...b, plate: null })}>Auto</button>
           {PLATE_COLORS.map((c) => <button key={c} className={'sw' + (b.plate === c ? ' on' : '')} style={{ background: c }} aria-label={'Label ' + c} onClick={() => setB({ ...b, plate: c })} />)}
-          <label className="sw custom" title="Custom label color"><input type="color" value={b.plate || mix(b.color, 0.72)} onChange={(e) => setB({ ...b, plate: e.target.value })} aria-label="Custom label color" /></label>
+          <label className="sw custom" title="Custom label color"><ColorInput value={b.plate || mix(b.color, 0.72)} onChange={(v) => setB({ ...b, plate: v })} aria-label="Custom label color" /></label>
         </div>
         <div className="ptitle small" style={{ marginTop: 14 }}>COVER PRINT</div>
         <div className="copts">
@@ -336,7 +337,7 @@ export default function Shelf({ user, books, api, onOpen }) {
           {shelfPick && (
             <div className="shelfpick">
               {SHELF_COLORS.map((c) => <button key={c} className={'sw' + (shelf === c ? ' on' : '')} style={{ background: c }} aria-label={'Shelf ' + c} onClick={() => update({ shelfColor: c })} />)}
-              <label className="sw custom" title="Custom shelf color"><input type="color" value={shelf} onChange={(e) => update({ shelfColor: e.target.value })} aria-label="Custom shelf color" /></label>
+              <label className="sw custom" title="Custom shelf color"><ColorInput value={shelf} onChange={(v) => update({ shelfColor: v })} aria-label="Custom shelf color" /></label>
             </div>
           )}
         </>

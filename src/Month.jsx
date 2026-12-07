@@ -1,6 +1,7 @@
 import { MONTHS, addDays, iso, parse, today, weekStart } from './dates';
 import { W } from './geom';
 import { ArtFit, monthKey } from './headers';
+import ColorInput from './ColorInput';
 
 // Month calendar drawn as the background of a normal drawing page, so stickers and pen work on top of it.
 // Parts of the calendar you can switch off (and draw in yourself). All on by default.
@@ -91,12 +92,12 @@ export function CalStyleSheet({ cal = {}, onChange, onClose, hdr = {}, onRemoveH
         <div className="ptitle small" style={{ marginTop: 14 }}>ACCENT (month name, today, dots)</div>
         <div className="swatches" style={{ marginTop: 8 }}>
           {CAL_ACCENTS.map((c) => <button key={c} className={'sw' + (accent === c ? ' on' : '')} style={{ background: c }} aria-label={'Accent ' + c} onClick={() => set({ accent: c })} />)}
-          <label className="sw custom" title="Custom accent"><input type="color" value={accent} onChange={(e) => set({ accent: e.target.value })} aria-label="Custom accent color" /></label>
+          <label className="sw custom" title="Custom accent"><ColorInput value={accent} onChange={(v) => set({ accent: v })} aria-label="Custom accent color" /></label>
         </div>
         <div className="ptitle small" style={{ marginTop: 14 }}>DAY COLOR</div>
         <div className="swatches" style={{ marginTop: 8 }}>
           {CAL_CELLS.map((c) => <button key={c} className={'sw' + (cell === c ? ' on' : '') + (c === 'none' ? ' auto' : '')} style={{ background: c === 'none' ? 'transparent' : c }} aria-label={c === 'none' ? 'No fill' : 'Day color ' + c} onClick={() => set({ cell: c })}>{c === 'none' ? 'None' : ''}</button>)}
-          <label className="sw custom" title="Custom day color"><input type="color" value={cell === 'none' ? '#fbf4ea' : cell} onChange={(e) => set({ cell: e.target.value })} aria-label="Custom day color" /></label>
+          <label className="sw custom" title="Custom day color"><ColorInput value={cell === 'none' ? '#fbf4ea' : cell} onChange={(v) => set({ cell: v })} aria-label="Custom day color" /></label>
         </div>
         <div className="ptitle small" style={{ marginTop: 14 }}>SHOW ON PAGE</div>
         <p className="hint" style={{ margin: '2px 0 8px' }}>Turn a part off to draw it in yourself.</p>

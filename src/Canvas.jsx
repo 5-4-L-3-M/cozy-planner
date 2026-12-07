@@ -307,14 +307,10 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
     paintRot();
     if (!live) setRotDeg(Math.round(d));
   };
-  // Turn the page around the point between your fingers (m, on screen) instead of around its middle.
-  const rotateAt = (d, m, kVis) => {
-    const el = svg.current; if (!el) return;
-    const R = el.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2;
-    const da = ((d - rot.current) * Math.PI) / 180, c = Math.cos(da), sn = Math.sin(da);
-    const vx = m.x - cx, vy = m.y - cy;
-    const k = kVis || 1;
-    shift.current = { x: shift.current.x + (vx - (vx * c - vy * sn)) / k, y: shift.current.y + (vy - (vx * sn + vy * c)) / k };
+  // Turn the page around the spot your fingers started on (worked out fresh from the gesture's start every frame, so it never drifts).
+  const rotateAt = (d, pn) => {
+    const da = ((d - pn.r0) * Math.PI) / 180, c = Math.cos(da), sn = Math.sin(da), [vx, vy] = pn.v;
+    shift.current = { x: pn.sh0.x + vx - (vx * c - vy * sn), y: pn.sh0.y + vy - (vx * sn + vy * c) };
     applyRot(d, true);
   };
   // If the page is still gliding from a pan/zoom when the pen lands (or moves under it), re-measure instead of drawing offset.
@@ -422,6 +418,7 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
     const el = zEl(), sc = pn.sc; if (!el || !sc) return;
     el.style.transform = ''; el.style.willChange = '';
     const z = pn.zNow; zoom.current = z; applyZoom(z);
+    if (pn.rotOn) { const near = Math.round(rot.current / 90) * 90; if (Math.abs(rot.current - near) < 7) rotateAt(near, pn); } // let go near straight/sideways: it settles there
     if (pn.rotOn || rot.current) { const q = z / pn.z; shift.current = { x: shift.current.x * q, y: shift.current.y * q }; paintRot(); setRotDeg(Math.round(rot.current)); }
     const r = sc.getBoundingClientRect(), p1 = padOf(z, sc);
     sc.scrollLeft = pn.cx * z + p1 - (pn.mLast.x - r.left);
@@ -506,7 +503,8 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
       // While pinching, the page is just stretched on screen (smooth, no redrawing); the real zoom is applied when you let go.
       const zel = zEl(), sr = zel.getBoundingClientRect(), m0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       pan.current = { mode: 'pinch', sc, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom.current, zNow: zoom.current, m0, mLast: m0,
-        a0: Math.atan2(b.y - a.y, b.x - a.x), r0: rot.current, rotOn: false,
+        a0: Math.atan2(b.y - a.y, b.x - a.x), r0: rot.current, rotOn: false, sh0: { ...shift.current },
+        v: (() => { const R = svg.current?.getBoundingClientRect(); return R ? [m0.x - (R.left + R.width / 2), m0.y - (R.top + R.height / 2)] : [0, 0]; })(),
         ox: m0.x - sr.left, oy: m0.y - sr.top,
         cx: (sc.scrollLeft + mx - p0) / zoom.current, cy: (sc.scrollTop + my - p0 * 0.6) / zoom.current };
       zel.style.willChange = 'transform';
@@ -917,13 +915,8 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
           let da = ((Math.atan2(b.y - a.y, b.x - a.x) - pn.a0) * 180) / Math.PI;
           da = ((da % 360) + 540) % 360 - 180;
           // A tiny twist while zooming is ignored; past ~6° the page turns 1:1 with your fingers, around the spot between them.
-          if (!pn.rotOn && Math.abs(da) > 6) { pn.rotOn = true; pn.off = da; }
-          if (pn.rotOn) {
-            let d = pn.r0 + da - pn.off;
-            const near = Math.round(d / 90) * 90;
-            if (Math.abs(d - near) < 5) d = near; // gently clicks into straight / sideways / upside down
-            rotateAt(d, pn.mLast, z / pn.z);
-          }
+          if (!pn.rotOn && Math.abs(da) > 7) { pn.rotOn = true; pn.off = da > 0 ? 7 : -7; }
+          if (pn.rotOn) rotateAt(pn.r0 + da - pn.off, pn);
         }
       }
       return;

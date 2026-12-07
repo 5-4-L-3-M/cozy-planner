@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { loadIndex } from './store';
+import ColorInput from './ColorInput';
 
 // Tag looks are saved per tag (case doesn't matter) in settings.tagStyles.
 export const TagCtx = createContext({});
@@ -48,7 +49,7 @@ export function TagManager({ nbId, year, styles = {}, onChange, onClose, prio = 
         <div className="prioset">
           {['Low', 'Medium', 'High'].map((l, i) => (
             <label key={l} className="prioone" style={{ '--hl': prio[i] }}>
-              <span className="priodot"><input type="color" value={prio[i]} onChange={(e) => onPrio(prio.map((c, j) => (j === i ? e.target.value : c)))} aria-label={l + ' priority color'} /></span>
+              <span className="priodot"><ColorInput value={prio[i]} onChange={(v) => onPrio(prio.map((c, j) => (j === i ? v : c)))} aria-label={l + ' priority color'} /></span>
               <span className="priosample">{'!'.repeat(i + 1)} {l}</span>
             </label>
           ))}
@@ -69,7 +70,7 @@ export function TagManager({ nbId, year, styles = {}, onChange, onClose, prio = 
                   </div>
                   <div className="tagcolors">
                     {[['bg', 'Background'], ['border', 'Border'], ['text', 'Text']].map(([k, label]) => (
-                      <label key={k}><input type="color" value={l[k]} onChange={(e) => set(t, { [k]: e.target.value })} />{label}</label>
+                      <label key={k}><span className="tagsw" style={{ background: l[k] }}><ColorInput value={l[k]} onChange={(v) => set(t, { [k]: v })} aria-label={label + ' color'} /></span>{label}</label>
                     ))}
                     <button className="mini" onClick={() => { const n = { ...styles }; delete n[t]; onChange(n); }}>Reset</button>
                   </div>

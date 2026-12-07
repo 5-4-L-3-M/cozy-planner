@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ColorInput from './ColorInput';
 
 const INK = '#3d3121', MUTED = '#a8998a', DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const FONT = "'Patrick Hand', cursive";
@@ -438,7 +439,7 @@ export function WidgetEditor({ it, onSave, onClose, onDelete }) {
           {['#fffaf1', '#fbe4e9', '#e6eef6', '#e4ecdb', '#fbf0cf', '#ece4f0', '#f6dfd6', '#3d3121'].map((c) => (
             <button key={c} className={'sw' + (d.bg === c ? ' on' : '')} style={{ background: c }} onClick={() => setD({ ...d, bg: c })} aria-label={'Background ' + c} />
           ))}
-          <label className="sw custom" title="Custom background"><input type="color" value={d.bg && d.bg !== 'none' ? d.bg : '#fffaf1'} onChange={(e) => setD({ ...d, bg: e.target.value })} aria-label="Custom background" /></label>
+          <label className="sw custom" title="Custom background"><ColorInput value={d.bg && d.bg !== 'none' ? d.bg : '#fffaf1'} onChange={(v) => setD({ ...d, bg: v })} aria-label="Custom background" /></label>
         </div>
         {d.type === 'water' && <>{num('count', 3, 12, 'Glasses')}</>}
         {d.type === 'stars' && num('count', 3, 10, 'Stars')}
@@ -465,7 +466,7 @@ export function WidgetEditor({ it, onSave, onClose, onDelete }) {
             <div className="ptitle small">CARD COLOR</div>
             <div className="swatches">
               {['#a7c4f2', '#f0a6cf', '#b9dca0', '#f3d98a', '#c4b2d6', '#f2a7a7', '#9fd3cf', '#e8b8a0'].map((c) => <button key={c} className={'sw' + (d.color === c ? ' on' : '')} style={{ background: c }} aria-label={'Card color ' + c} onClick={() => setD({ ...d, color: c })} />)}
-              <label className="sw custom" title="Custom color"><input type="color" value={d.color || '#a7c4f2'} onChange={(e) => setD({ ...d, color: e.target.value })} aria-label="Custom card color" /></label>
+              <label className="sw custom" title="Custom color"><ColorInput value={d.color || '#a7c4f2'} onChange={(v) => setD({ ...d, color: v })} aria-label="Custom card color" /></label>
             </div>
             <div className="ptitle small" style={{ marginTop: 10 }}>STEPS <small>(“Aa” = a line you type on, like quote #; otherwise it’s a checkbox)</small></div>
             {d.cols.map((c, i) => {
@@ -528,7 +529,7 @@ export function WidgetEditor({ it, onSave, onClose, onDelete }) {
             {d.cats.map((c, i) => (
               <div key={i} className="wrow">
                 <label className="sw custom" style={{ background: c.color, width: 32, height: 32 }}>
-                  <input type="color" value={c.color} onChange={(e) => setD({ ...d, cats: d.cats.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)) })} aria-label="Category color" />
+                  <ColorInput value={c.color} onChange={(v) => setD({ ...d, cats: d.cats.map((x, j) => (j === i ? { ...x, color: v } : x)) })} aria-label="Category color" />
                 </label>
                 <input value={c.name} onChange={(e) => setD({ ...d, cats: d.cats.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} aria-label="Category name" />
                 {d.cats.length > 1 && <button className="mini danger" onClick={() => setD({ ...d, cats: d.cats.filter((_, j) => j !== i), active: 0, vals: {} })} aria-label="Remove category">×</button>}

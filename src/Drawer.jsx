@@ -7,6 +7,7 @@ import { WIDGETS, WidgetView } from './Widgets';
 import { pathFor, inkOrder } from './geom';
 import { uploadImage } from './items';
 import Icon from './Icon';
+import ColorInput from './ColorInput';
 
 const fit = (w, h, max) => { const k = Math.min(1, max / Math.max(w, h)); return [Math.round(w * k), Math.round(h * k)]; };
 
@@ -169,7 +170,7 @@ export default function Drawer({ user, stickers, stickerApi, settings, update, p
                 <button key={a} className={'sw' + (washi.c1 === a ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a} 50%, ${b} 50%)` }}
                   aria-label={'Tape colors ' + a} onClick={() => setWashi({ ...washi, c1: a, c2: b })} />
               ))}
-              <label className="sw custom" title="Custom main color"><input type="color" value={washi.c1} onChange={(e) => setWashi({ ...washi, c1: e.target.value })} aria-label="Custom tape color" /></label>
+              <label className="sw custom" title="Custom main color"><ColorInput value={washi.c1} onChange={(v) => setWashi({ ...washi, c1: v })} aria-label="Custom tape color" /></label>
             </div>
             <label className="slider" style={{ marginTop: 10 }}>Width <span>{washi.width}</span>
               <input type="range" min="24" max="90" value={washi.width} onChange={(e) => setWashi({ ...washi, width: +e.target.value })} />
