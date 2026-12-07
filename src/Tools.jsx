@@ -391,7 +391,14 @@ export function ColorPicker({ value, onChange, onDrop }) {
   );
 }
 
-export function TabSheet({ label, name, color, canEdit, canPin = true, pinned, presets, onPresets, onSave, onDelete, onClose }) {
+export function TabSheet({ label, name, color, canEdit, canPin = true, pinned, presets, onPresets, onSave, onDelete, onClose, onCopyNext, onGoNext, copyWhat }) {
+  const [todos, setTodos] = useState(false), [busy, setBusy] = useState(false), [done, setDone] = useState(null);
+  const copy = async () => {
+    setBusy(true); setDone(null);
+    try { const r = await onCopyNext(todos); setDone(r.copied || r.moved ? `Copied to next week${r.moved ? ` · moved ${r.moved} to-do${r.moved === 1 ? '' : 's'}` : ''} ✓` : 'Nothing on this page to copy yet.'); }
+    catch (e) { setDone('Couldn’t copy: ' + (e.message || e)); }
+    setBusy(false);
+  };
   const [v, setV] = useState(name || '');
   const [c, setC] = useState(color || null);
   const [pin, setPin] = useState(!!pinned);
@@ -437,6 +444,18 @@ export function TabSheet({ label, name, color, canEdit, canPin = true, pinned, p
             onClick={() => c && !presets.includes(c) && onPresets([...presets, c])}>+</button>
         </div>
         <ColorPicker value={c || '#6f8f62'} onChange={setColor} />
+        {onCopyNext && (
+          <div className="copynext">
+            <div className="lbl">NEXT WEEK</div>
+            <p className="hint" style={{ margin: '2px 0 8px' }}>Copies {copyWhat} into next week, so you can keep going where you left off.</p>
+            <label className="toggle"><input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} /><span>Also move this week’s unfinished to-dos to next week</span></label>
+            <div className="prow" style={{ marginTop: 8 }}>
+              <button className="btn" disabled={busy} onClick={copy}>{busy ? 'Copying…' : 'Copy to next week'}</button>
+              {done && done.endsWith('✓') && <button className="mini" onClick={() => { onGoNext(); onClose(); }}>Go to next week →</button>}
+            </div>
+            {done && <small className="hint">{done}</small>}
+          </div>
+        )}
         <div className="prow" style={{ marginTop: 16 }}>
           {canEdit ? <button className="mini danger" onClick={() => { if (confirm(`Delete "${name}" and everything on it?`)) { onDelete(); onClose(); } }}><Icon n="trash" s={14} /> Delete page</button> : <span />}
           <button className="btn primary" onClick={save}>Done</button>

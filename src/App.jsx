@@ -250,6 +250,9 @@ function Planner({ user, nb, onShelf }) {
     setTab(wide ? 'week' : 'notes'); setSheet(null);
   };
   const FIXED = { week: 'Week', notes: 'Notes', month: 'Month', refbox: 'Reference' };
+  // Which tabs can be copied into next week, and how to describe what gets copied.
+  const copyable = (id) => (id === 'week' ? 'this week’s drawings and stickers' : id === 'notes' ? (notes ? 'this Notes page (writing, drawings and stickers)' : null)
+    : (() => { const p = allExtras.find((x) => x.id === id); return p && p.section === 'week' && !p.pinned ? `“${p.name}” with everything on it` : null; })());
   const editing = editTab && (FIXED[editTab]
     ? { label: FIXED[editTab] + ' tab', name: FIXED[editTab], canEdit: false }
     : (() => { const p = allExtras.find((x) => x.id === editTab); return p && { label: p.section === 'reference' ? 'Reference page' : 'Page tab', name: p.name, canEdit: true, canPin: p.section === 'week', pinned: p.pinned }; })());
@@ -290,6 +293,7 @@ function Planner({ user, nb, onShelf }) {
       <ImportStatus />
       {editing && (
         <TabSheet {...editing} color={colorOf(editTab)} onClose={() => setEditTab(null)}
+          {...(isPlanner && copyable(editTab) ? { copyWhat: copyable(editTab), onCopyNext: (todos) => api.copyToNextWeek(editTab === 'week' ? 'decor' : editTab === 'notes' ? notes?.id : editTab, { todos }), onGoNext: () => go(addDays(ws, 7)) } : {})}
           presets={settings.tabPresets || TAB_COLORS} onPresets={(arr) => update({ tabPresets: arr })}
           onSave={({ name, color, pinned: pin }) => {
             if (FIXED[editTab]) update((s) => ({ tabColors: { ...(s.tabColors || {}), [editTab]: color } }));
