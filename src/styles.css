@@ -1149,3 +1149,4 @@ select{background:#2c2a28;border:1px solid #4a4540;border-radius:10px;height:34p
 .decrecent .sttile{flex:0 0 72px;height:72px}
 .decpick .stgrid{grid-template-columns:repeat(auto-fill,minmax(var(--tile,104px),1fr));gap:8px;margin-top:4px}
 .decpick .stgrid .sttile{height:var(--tile,104px);padding:6px}
+.rotpill{position:fixed;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;height:32px;padding:0 12px;border-radius:16px;background:rgba(35,33,32,.88);border:1px solid #4a4540;color:#f2e8da;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}

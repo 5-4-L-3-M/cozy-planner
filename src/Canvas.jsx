@@ -242,6 +242,7 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
   const setLive = () => drawLive();
 
   useEffect(() => { undo.current = []; redo.current = []; clearSel(); }, [page?.id]);
+  useEffect(() => { if (rot.current) applyRot(0); }, [page?.id]);
   useEffect(() => { if (tool !== 'lasso') clearSel(); }, [tool]);
 
   // Where the middle of what you can currently see is, in page coordinates.
@@ -288,6 +289,15 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
   }, []);
 
   const rc = useRef(null);
+  // Page rotation (two-finger twist on a phone, like Procreate). The page turns around its middle; ink still lands under the pen.
+  const rot = useRef(0);
+  const [rotDeg, setRotDeg] = useState(0);
+  const applyRot = (d) => {
+    d = ((d % 360) + 540) % 360 - 180; // keep it -180…180
+    rot.current = d; setRotDeg(Math.round(d));
+    const pg = svg.current?.closest('.cpage'); if (pg) pg.style.rotate = d ? d + 'deg' : '';
+    if (rc.current) rc.current = 'want';
+  };
   // If the page is still gliding from a pan/zoom when the pen lands (or moves under it), re-measure instead of drawing offset.
   useEffect(() => {
     const sc = svg.current?.closest('.pmain, .center'); if (!sc) return;
@@ -298,13 +308,25 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
   const pt = (e) => {
     if (rc.current === 'want') rc.current = svg.current.getBoundingClientRect(); // measured once, after any palm rewind
     const r = rc.current || svg.current.getBoundingClientRect();
-    let x = ((e.clientX - r.left) * VW) / r.width, y = ((e.clientY - r.top) * vh) / r.height + vy0;
+    let x, y;
+    if (rot.current) {
+      // Undo the page turn: the box we measure is the turned page's outline, so work back to the real page.
+      const a = (rot.current * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a), ar = VW / vh;
+      const w = r.width / (Math.abs(c) + Math.abs(sn) / ar), h = w / ar;
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      x = ((dx * c + dy * sn + w / 2) * VW) / w; y = ((-dx * sn + dy * c + h / 2) * vh) / h + vy0;
+    } else { x = ((e.clientX - r.left) * VW) / r.width; y = ((e.clientY - r.top) * vh) / r.height + vy0; }
     if (ymap) y = ymap.inv(y);
     if (sp && x > W + GAP / 2) { x -= W + GAP; y += H; }
     return [r1(x), r1(y),
       e.pointerType === 'pen' ? Math.max(0.05, r1(e.pressure || 0.5)) : 0.5];
   };
-  const pxToUnits = () => VW / (svg.current?.getBoundingClientRect().width || 600);
+  const pxToUnits = () => {
+    const bw = svg.current?.getBoundingClientRect().width || 600;
+    if (!rot.current) return VW / bw;
+    const a = (rot.current * Math.PI) / 180;
+    return VW / (bw / (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)) / (VW / vh)));
+  };
 
   const pickColor = (p) => {
     const list = strokesRef.current;
@@ -464,6 +486,7 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
       // While pinching, the page is just stretched on screen (smooth, no redrawing); the real zoom is applied when you let go.
       const zel = zEl(), sr = zel.getBoundingClientRect(), m0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       pan.current = { mode: 'pinch', sc, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom.current, zNow: zoom.current, m0, mLast: m0,
+        a0: Math.atan2(b.y - a.y, b.x - a.x), r0: rot.current, rotOn: false,
         ox: m0.x - sr.left, oy: m0.y - sr.top,
         cx: (sc.scrollLeft + mx - p0) / zoom.current, cy: (sc.scrollTop + my - p0 * 0.6) / zoom.current };
       zel.style.willChange = 'transform';
@@ -867,6 +890,18 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
         const z = Math.min(5, Math.max(0.7, (pn.z * Math.hypot(a.x - b.x, a.y - b.y)) / pn.d));
         void r;
         pn.zNow = z; pn.mLast = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (!overlay && settings?.twistRotate !== false) {
+          let da = ((Math.atan2(b.y - a.y, b.x - a.x) - pn.a0) * 180) / Math.PI;
+          da = ((da % 360) + 540) % 360 - 180;
+          // A small twist while zooming is ignored; past ~12° the page starts turning with your fingers.
+          if (!pn.rotOn && Math.abs(da) > 12) { pn.rotOn = true; pn.off = da; }
+          if (pn.rotOn) {
+            let d = pn.r0 + da - pn.off;
+            const near = Math.round(d / 90) * 90;
+            if (Math.abs(d - near) < 6) d = near; // gently clicks into straight / sideways / upside down
+            applyRot(d);
+          }
+        }
         const el = zEl();
         el.style.transformOrigin = `${pn.ox}px ${pn.oy}px`;
         el.style.transform = `translate(${pn.mLast.x - pn.m0.x}px, ${pn.mLast.y - pn.m0.y}px) scale(${z / pn.z})`;
@@ -1294,6 +1329,7 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
 
       </div>
       {DEBUG && <pre className="dbg" ref={dbg} />}
+      {!overlay && rotDeg !== 0 && <button className="rotpill" aria-label={`Page turned ${rotDeg} degrees, tap to straighten`} onClick={() => applyRot(0)}><span style={{ display: 'inline-block', rotate: rotDeg + 'deg' }}>↑</span> {rotDeg}° · Straighten</button>}
       {isPhone && !focus && !overlay && !(zpct > 115 && !settings.zdockHidden) && (
         <button className="zoompill" aria-label="Zoom level, tap to change" onClick={cycleZoom}>{zpct}%</button>
       )}

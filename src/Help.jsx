@@ -58,6 +58,7 @@ const CHANGES = [
     'Sticker search right in the sticker panel. Sticker library (Stickers → Library): folders, search, favorites ★, recent, rename, bigger/smaller thumbnails. Click to pick, Ctrl-click to add, Shift-click for a range, or drag a box; drag picked stickers onto a folder to move them all.',
     'Drag PNGs, sticker sheets or a .zip onto the sticker panel, the library, or a folder — or paste with Ctrl+V. Imports keep going if you close the panel; no limit on how many.',
     'Drag or paste an image onto the page to drop it right on the page.',
+    'Turn the page on your phone: twist two fingers (like Procreate) to rotate the page while you write or draw. It clicks into straight and sideways, and a “Straighten” button brings it back upright.',
     'Copy a page into next week: tap the tab you’re on (Week, Notes or any week page) and use “Copy to next week”. It copies the writing, drawings and stickers, and can also move this week’s unfinished to-dos along.',
     'Cover decorating, take two: a much bigger book next to your stickers (PC and tablets), a compact folder dropdown instead of the wall of buttons, bigger sticker tiles with −/＋ to resize them, a Recent row of stickers you just used, and the sticker picker stays open so you can add several in a row.',
     'Cover labels: pick Classic, Stitched, Oval, Tag, Ribbon, Taped note, or No label in Decorate (the spine follows along; with No label the spine just shows the name).',
