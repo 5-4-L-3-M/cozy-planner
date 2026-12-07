@@ -292,11 +292,30 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
   // Page rotation (two-finger twist on a phone, like Procreate). The page turns around its middle; ink still lands under the pen.
   const rot = useRef(0);
   const [rotDeg, setRotDeg] = useState(0);
-  const applyRot = (d) => {
-    d = ((d % 360) + 540) % 360 - 180; // keep it -180…180
-    rot.current = d; setRotDeg(Math.round(d));
-    const pg = svg.current?.closest('.cpage'); if (pg) pg.style.rotate = d ? d + 'deg' : '';
+  const shift = useRef({ x: 0, y: 0 }); // how far the page slid so the spot under your fingers stays put while it turns
+  const paintRot = () => {
+    const pg = svg.current?.closest('.cpage'); if (!pg) return;
+    pg.style.rotate = rot.current ? rot.current + 'deg' : '';
+    pg.style.translate = shift.current.x || shift.current.y ? `${shift.current.x}px ${shift.current.y}px` : '';
     if (rc.current) rc.current = 'want';
+  };
+  // live = mid-gesture: only touch the page itself (no React re-render), so it keeps up with your fingers.
+  const applyRot = (d, live) => {
+    d = ((d % 360) + 540) % 360 - 180; // keep it -180…180
+    rot.current = d;
+    if (!d) shift.current = { x: 0, y: 0 };
+    paintRot();
+    if (!live) setRotDeg(Math.round(d));
+  };
+  // Turn the page around the point between your fingers (m, on screen) instead of around its middle.
+  const rotateAt = (d, m, kVis) => {
+    const el = svg.current; if (!el) return;
+    const R = el.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+    const da = ((d - rot.current) * Math.PI) / 180, c = Math.cos(da), sn = Math.sin(da);
+    const vx = m.x - cx, vy = m.y - cy;
+    const k = kVis || 1;
+    shift.current = { x: shift.current.x + (vx - (vx * c - vy * sn)) / k, y: shift.current.y + (vy - (vx * sn + vy * c)) / k };
+    applyRot(d, true);
   };
   // If the page is still gliding from a pan/zoom when the pen lands (or moves under it), re-measure instead of drawing offset.
   useEffect(() => {
@@ -403,6 +422,7 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
     const el = zEl(), sc = pn.sc; if (!el || !sc) return;
     el.style.transform = ''; el.style.willChange = '';
     const z = pn.zNow; zoom.current = z; applyZoom(z);
+    if (pn.rotOn || rot.current) { const q = z / pn.z; shift.current = { x: shift.current.x * q, y: shift.current.y * q }; paintRot(); setRotDeg(Math.round(rot.current)); }
     const r = sc.getBoundingClientRect(), p1 = padOf(z, sc);
     sc.scrollLeft = pn.cx * z + p1 - (pn.mLast.x - r.left);
     sc.scrollTop = pn.cy * z + p1 * 0.6 - (pn.mLast.y - r.top);
@@ -890,21 +910,21 @@ const Canvas = forwardRef(function Canvas({ page, settings, tool, onPick, progre
         const z = Math.min(5, Math.max(0.7, (pn.z * Math.hypot(a.x - b.x, a.y - b.y)) / pn.d));
         void r;
         pn.zNow = z; pn.mLast = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        if (!overlay && settings?.twistRotate !== false) {
-          let da = ((Math.atan2(b.y - a.y, b.x - a.x) - pn.a0) * 180) / Math.PI;
-          da = ((da % 360) + 540) % 360 - 180;
-          // A small twist while zooming is ignored; past ~12° the page starts turning with your fingers.
-          if (!pn.rotOn && Math.abs(da) > 12) { pn.rotOn = true; pn.off = da; }
-          if (pn.rotOn) {
-            let d = pn.r0 + da - pn.off;
-            const near = Math.round(d / 90) * 90;
-            if (Math.abs(d - near) < 6) d = near; // gently clicks into straight / sideways / upside down
-            applyRot(d);
-          }
-        }
         const el = zEl();
         el.style.transformOrigin = `${pn.ox}px ${pn.oy}px`;
         el.style.transform = `translate(${pn.mLast.x - pn.m0.x}px, ${pn.mLast.y - pn.m0.y}px) scale(${z / pn.z})`;
+        if (!overlay && settings?.twistRotate !== false) {
+          let da = ((Math.atan2(b.y - a.y, b.x - a.x) - pn.a0) * 180) / Math.PI;
+          da = ((da % 360) + 540) % 360 - 180;
+          // A tiny twist while zooming is ignored; past ~6° the page turns 1:1 with your fingers, around the spot between them.
+          if (!pn.rotOn && Math.abs(da) > 6) { pn.rotOn = true; pn.off = da; }
+          if (pn.rotOn) {
+            let d = pn.r0 + da - pn.off;
+            const near = Math.round(d / 90) * 90;
+            if (Math.abs(d - near) < 5) d = near; // gently clicks into straight / sideways / upside down
+            rotateAt(d, pn.mLast, z / pn.z);
+          }
+        }
       }
       return;
     }
