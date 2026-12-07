@@ -229,10 +229,26 @@ export function useWeek(ws, user, nbId) {
         if (!t) t = (await sb.from('pages').insert({ week_start: next, kind, name: src.name, notebook_id: nbId, section: 'week', paper: src.paper, content: src.content, progress: src.progress }).select().single()).data || (await q()).data?.[0];
         return t;
       };
+      const copyContents = async (src, target) => {
+        const [st, it] = await Promise.all([sb.from('strokes').select('*').eq('page_id', src.id), sb.from('items').select('*').eq('page_id', src.id)]);
+        const strip = ({ created_at, ...r }) => r;
+        const S = (st.data || []).map((r) => ({ ...strip(r), id: uid(), page_id: target.id }));
+        const I = (it.data || []).map((r) => ({ ...strip(r), id: uid(), page_id: target.id }));
+        for (let i = 0; i < S.length; i += 200) { const { error } = await sb.from('strokes').insert(S.slice(i, i + 200)); if (error) throw error; }
+        for (let i = 0; i < I.length; i += 200) { const { error } = await sb.from('items').insert(I.slice(i, i + 200)); if (error) throw error; }
+        return S.length + I.length;
+      };
       let src, target;
       if (which === 'decor') {
-        src = (await sb.from('pages').select('*').eq('notebook_id', nbId).eq('kind', 'decor').eq('week_start', ws).limit(1)).data?.[0];
-        if (src) target = await one(src, 'decor');
+        // The week spread = its own drawing layer plus the Notes page beside it (widgets, writing, stickers).
+        let n = 0;
+        const d = (await sb.from('pages').select('*').eq('notebook_id', nbId).eq('kind', 'decor').eq('week_start', ws).limit(1)).data?.[0];
+        if (d) n += await copyContents(d, await one(d, 'decor'));
+        const nt = pages.find((x) => x.kind === 'notes' && x.week_start === ws);
+        if (nt) n += await copyContents(nt, await one(nt, 'notes'));
+        let movedW = 0;
+        if (opts.todos) for (const t of tasks.filter((x) => !x.done && !x.recur_id && !x.parent_id && x.day >= ws && x.day <= addDays(ws, 6))) { api.moveTask(t, addDays(t.day, 7), t.position); movedW++; }
+        return { copied: n > 0, moved: movedW };
       } else {
         src = pages.find((x) => x.id === which);
         if (src?.kind === 'notes') target = await one(src, 'notes');
@@ -241,14 +257,7 @@ export function useWeek(ws, user, nbId) {
           const { error } = await sb.from('pages').insert(target); if (error) throw error;
         }
       }
-      if (src && target) {
-        const [st, it] = await Promise.all([sb.from('strokes').select('*').eq('page_id', src.id), sb.from('items').select('*').eq('page_id', src.id)]);
-        const strip = ({ created_at, ...r }) => r;
-        const S = (st.data || []).map((r) => ({ ...strip(r), id: uid(), page_id: target.id }));
-        const I = (it.data || []).map((r) => ({ ...strip(r), id: uid(), page_id: target.id }));
-        for (let i = 0; i < S.length; i += 200) { const { error } = await sb.from('strokes').insert(S.slice(i, i + 200)); if (error) throw error; }
-        for (let i = 0; i < I.length; i += 200) { const { error } = await sb.from('items').insert(I.slice(i, i + 200)); if (error) throw error; }
-      }
+      if (src && target) await copyContents(src, target);
       // Optionally carry unfinished to-dos too (same weekday next week).
       let moved = 0;
       if (opts.todos) {

@@ -251,7 +251,7 @@ function Planner({ user, nb, onShelf }) {
   };
   const FIXED = { week: 'Week', notes: 'Notes', month: 'Month', refbox: 'Reference' };
   // Which tabs can be copied into next week, and how to describe what gets copied.
-  const copyable = (id) => (id === 'week' ? 'this week’s drawings and stickers' : id === 'notes' ? (notes ? 'this Notes page (writing, drawings and stickers)' : null)
+  const copyable = (id) => (id === 'week' ? 'this week’s page (widgets, writing, drawings and stickers)' : id === 'notes' ? (notes ? 'this Notes page (writing, drawings and stickers)' : null)
     : (() => { const p = allExtras.find((x) => x.id === id); return p && p.section === 'week' && !p.pinned ? `“${p.name}” with everything on it` : null; })());
   const editing = editTab && (FIXED[editTab]
     ? { label: FIXED[editTab] + ' tab', name: FIXED[editTab], canEdit: false }
